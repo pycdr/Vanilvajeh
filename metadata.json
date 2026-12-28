@@ -1,0 +1,6 @@
+{
+  "name": "وانیل‌واژه",
+  "description": "اپلیکیشن آفلاین آموزش لغات A2 تا C3 و تخصصی پزشکی با ترسیم SVG پاستلی، لایتنر ۵ خانه و خروجی PDF وکتوری",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

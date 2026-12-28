@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">وانیل‌واژه</string>
+    <string name="app_tagline">یادگیری آرام و عمیق واژگان آزمون زبان عمومی</string>
+    <string name="nav_home">خانه</string>
+    <string name="nav_words">واژگان</string>
+    <string name="nav_leitner">لایتنر</string>
+    <string name="nav_export">خروجی PDF</string>
+    <string name="cd_app_hero">تصویر هنری دفترچه مطالعه وانیلی</string>
+    <string name="cd_word_svg">تصویر مفهومی وکتوری واژه</string>
+    <string name="cd_back">بازگشت</string>
+    <string name="cd_bookmark">نشان‌کردن واژه</string>
+    <string name="cd_speak">پخش تلفظ</string>
+    <string name="cd_clear_search">پاک‌کردن جستجو</string>
+    <string name="cd_toggle_select">حالت انتخاب گروهی</string>
+</resources>
