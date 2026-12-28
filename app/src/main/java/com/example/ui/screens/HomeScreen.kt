@@ -240,7 +240,8 @@ fun HomeScreen(
                                     motif = wordOfTheDay.svgMotif,
                                     level = wordOfTheDay.level,
                                     seed = 4,
-                                    modifier = Modifier.size(84.dp)
+                                    modifier = Modifier.size(84.dp),
+                                    showIconBadge = true
                                 )
                             }
                             Spacer(modifier = Modifier.width(14.dp))

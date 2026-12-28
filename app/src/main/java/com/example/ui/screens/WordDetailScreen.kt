@@ -169,7 +169,8 @@ fun WordDetailScreen(
                                     motif = word.svgMotif,
                                     level = word.level,
                                     seed = word.word.hashCode(),
-                                    modifier = Modifier.size(148.dp)
+                                    modifier = Modifier.size(148.dp),
+                                    showIconBadge = true
                                 )
                             }
 

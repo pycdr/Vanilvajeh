@@ -467,7 +467,8 @@ private fun LeitnerReviewView(
                                     motif = word.svgMotif,
                                     level = word.level,
                                     seed = word.word.hashCode(),
-                                    modifier = Modifier.size(if (flipped) 86.dp else 124.dp)
+                                    modifier = Modifier.size(if (flipped) 86.dp else 124.dp),
+                                    showIconBadge = true
                                 )
                             }
 

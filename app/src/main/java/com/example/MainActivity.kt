@@ -68,6 +68,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui.AppTab
 import com.example.ui.VanilVazheViewModel
+import com.example.ui.components.ChubbyCritterOverlay
 import com.example.ui.components.VanillaBackdrop
 import com.example.ui.screens.ExportPdfScreen
 import com.example.ui.screens.HomeScreen
@@ -389,6 +390,11 @@ fun VanilVazheApp(vm: VanilVazheViewModel = viewModel()) {
                                     }
                                 }
                             }
+
+                            // Random cute chubby animals peeking playfully from corners
+                            ChubbyCritterOverlay(
+                                avoidBottomArea = reviewSession.isActive || selectionMode || activeWord != null
+                            )
                         }
                     }
                 }

@@ -27,6 +27,27 @@ interface VocabDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertWordsIgnore(words: List<VocabularyEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertWordsReplace(words: List<VocabularyEntity>)
+
+    @Query("SELECT id FROM words WHERE isBookmarked = 1")
+    suspend fun getBookmarkedIds(): List<String>
+
+    @Transaction
+    suspend fun syncDatasetPreservingBookmarks(words: List<VocabularyEntity>) {
+        val bookmarked = getBookmarkedIds().toHashSet()
+        val merged = if (bookmarked.isEmpty()) {
+            words
+        } else {
+            words.map { entity ->
+                if (entity.id in bookmarked) entity.copy(isBookmarked = true) else entity
+            }
+        }
+        merged.chunked(250).forEach { batch ->
+            upsertWordsReplace(batch)
+        }
+    }
+
     @Transaction
     @Query("SELECT * FROM words ORDER BY isCurated DESC, frequency DESC, word ASC")
     fun observeAllWordsWithProgress(): Flow<List<WordWithProgress>>

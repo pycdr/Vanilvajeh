@@ -86,8 +86,19 @@ class VocabRepository(
             )
         }
 
+    companion object {
+        private const val PREFS_NAME = "vanilvazhe_dataset_prefs"
+        private const val KEY_DATASET_VERSION = "dataset_version"
+        private const val CURRENT_DATASET_VERSION = 3
+        private const val SQLITE_MAX_IDS_PER_QUERY = 900
+    }
+
     suspend fun ensureSeeded() = withContext(Dispatchers.IO) {
-        if (dao.getWordCount() == 0) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val installedVersion = prefs.getInt(KEY_DATASET_VERSION, 0)
+        val existingCount = dao.getWordCount()
+
+        if (existingCount == 0 || installedVersion < CURRENT_DATASET_VERSION) {
             val json = context.assets.open("vanilvazhe_vocab.json")
                 .bufferedReader(Charsets.UTF_8)
                 .use { it.readText() }
@@ -115,9 +126,16 @@ class VocabRepository(
                     isBookmarked = false
                 )
             }
-            entities.chunked(200).forEach { batch ->
-                dao.insertWordsIgnore(batch)
+            if (existingCount == 0) {
+                entities.chunked(250).forEach { batch ->
+                    dao.insertWordsIgnore(batch)
+                }
+            } else {
+                // Upgrades existing installs with all new words and repaired metadata
+                // while preserving every user bookmark and Leitner progress row.
+                dao.syncDatasetPreservingBookmarks(entities)
             }
+            prefs.edit().putInt(KEY_DATASET_VERSION, CURRENT_DATASET_VERSION).apply()
         }
         // Seed a cozy starter deck of 18 curated words in Box 1 if Leitner is completely empty
         if (dao.getLeitnerCount() == 0) {
@@ -199,7 +217,13 @@ class VocabRepository(
     }
 
     suspend fun getWordsForExportByIds(ids: List<String>): List<VocabWord> =
-        withContext(Dispatchers.IO) { dao.getWordsByIds(ids).map { it.toDomain() } }
+        withContext(Dispatchers.IO) {
+            if (ids.isEmpty()) return@withContext emptyList()
+            ids.chunked(SQLITE_MAX_IDS_PER_QUERY)
+                .flatMap { chunk -> dao.getWordsByIds(chunk) }
+                .sortedWith(compareByDescending<WordWithProgress> { it.word.isCurated }.thenBy { it.word.word })
+                .map { it.toDomain() }
+        }
 
     suspend fun getWordsForExportByLevel(level: VocabLevel): List<VocabWord> =
         withContext(Dispatchers.IO) { dao.getWordsByLevel(level.key).map { it.toDomain() } }
