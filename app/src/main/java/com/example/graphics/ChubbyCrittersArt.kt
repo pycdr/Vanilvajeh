@@ -72,7 +72,8 @@ object ChubbyCritterRenderer {
         blinkProgress: Float = 0f,
         breathe: Float = 0.5f,
         isHappy: Boolean = false,
-        tailWag: Float = 0f
+        tailWag: Float = 0f,
+        accessoryId: String? = null
     ) {
         val size = minOf(bounds.width(), bounds.height())
         val scale = size / 100f
@@ -104,6 +105,9 @@ object ChubbyCritterRenderer {
             ChubbyCritter.HAMSTER -> drawChubbyHamster(canvas, stroke, blinkProgress, isHappy, tailWag)
             ChubbyCritter.PENGUIN -> drawChubbyPenguin(canvas, stroke, blinkProgress, isHappy, tailWag)
         }
+
+        // Layer equipped wearable accessory seamlessly over the critter!
+        CritterAccessoriesArt.drawAccessoryOnCritter(canvas, accessoryId, critter)
 
         // Tiny floating happy sparkles around the critter when tapped
         if (isHappy) {

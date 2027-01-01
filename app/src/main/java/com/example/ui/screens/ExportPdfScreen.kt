@@ -349,7 +349,10 @@ fun ExportPdfScreen(
                                             motif = previewWord.svgMotif,
                                             level = previewWord.level,
                                             seed = 1,
-                                            modifier = Modifier.size(64.dp)
+                                            modifier = Modifier.size(64.dp),
+                                            wordKey = previewWord.id,
+                                            wordText = previewWord.word,
+                                            semanticHint = (previewWord.meanings + previewWord.synonyms.map { it.word }).joinToString(" ")
                                         )
                                     }
                                 }

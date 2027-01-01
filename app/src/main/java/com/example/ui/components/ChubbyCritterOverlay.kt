@@ -88,7 +88,8 @@ private enum class PeekCorner(
 @Composable
 fun ChubbyCritterOverlay(
     modifier: Modifier = Modifier,
-    avoidBottomArea: Boolean = false
+    avoidBottomArea: Boolean = false,
+    equippedAccessories: Map<ChubbyCritter, String> = emptyMap()
 ) {
     var activeCritter by remember { mutableStateOf<ChubbyCritter?>(null) }
     var activeCorner by remember { mutableStateOf(PeekCorner.BOTTOM_END) }
@@ -317,7 +318,8 @@ fun ChubbyCritterOverlay(
                                     blinkProgress = smoothBlink,
                                     breathe = breathe,
                                     isHappy = isHappy,
-                                    tailWag = wag
+                                    tailWag = wag,
+                                    accessoryId = equippedAccessories[critter]
                                 )
                             }
                         }

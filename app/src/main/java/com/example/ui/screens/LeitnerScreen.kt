@@ -72,6 +72,9 @@ import com.example.ui.theme.ChampagneBorder
 import com.example.ui.theme.CoralMist
 import com.example.ui.theme.DustyRose
 import com.example.ui.theme.DustyRoseDeep
+import com.example.data.model.RewardFeedbackEvent
+import com.example.data.model.VanillaWorldState
+import com.example.ui.screens.world.CompactWalletPill
 import com.example.ui.theme.HoneyDeep
 import com.example.ui.theme.HoneyMist
 import com.example.ui.theme.IpaFontFamily
@@ -86,12 +89,16 @@ import com.example.ui.theme.SoftCoral
 import com.example.ui.theme.TaupeMuted
 import com.example.ui.theme.VanillaCream
 import com.example.ui.theme.WarmCocoa
+import kotlinx.coroutines.delay
 
 @Composable
 fun LeitnerScreen(
     stats: DashboardStats,
     boxStats: List<LeitnerBoxStat>,
     reviewSession: ReviewSessionState,
+    worldState: VanillaWorldState,
+    lastRewardEvent: RewardFeedbackEvent?,
+    onClearRewardEvent: () -> Unit,
     onStartReview: (boxFilter: Int?, includeFuture: Boolean) -> Unit,
     onStartNewRound: (boxNumber: Int) -> Unit,
     onAddLevelToLeitner: (VocabLevel) -> Unit,
@@ -106,6 +113,9 @@ fun LeitnerScreen(
         BackHandler(onBack = onExitSession)
         LeitnerReviewView(
             session = reviewSession,
+            worldState = worldState,
+            lastRewardEvent = lastRewardEvent,
+            onClearRewardEvent = onClearRewardEvent,
             onFlip = onFlipCard,
             onAnswer = onAnswerCard,
             onSpeak = onSpeakWord,
@@ -312,6 +322,9 @@ fun LeitnerScreen(
 @Composable
 private fun LeitnerReviewView(
     session: ReviewSessionState,
+    worldState: VanillaWorldState,
+    lastRewardEvent: RewardFeedbackEvent?,
+    onClearRewardEvent: () -> Unit,
     onFlip: () -> Unit,
     onAnswer: (Boolean) -> Unit,
     onSpeak: (String) -> Unit,
@@ -319,6 +332,13 @@ private fun LeitnerReviewView(
     onExit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    androidx.compose.runtime.LaunchedEffect(lastRewardEvent?.id) {
+        if (lastRewardEvent != null) {
+            delay(1_400L)
+            onClearRewardEvent()
+        }
+    }
+
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
@@ -344,7 +364,11 @@ private fun LeitnerReviewView(
                     style = MaterialTheme.typography.titleMedium,
                     color = WarmCocoa
                 )
-                Spacer(modifier = Modifier.width(48.dp))
+                CompactWalletPill(
+                    coins = worldState.coins,
+                    diamonds = worldState.diamonds,
+                    streak = worldState.currentStreak
+                )
             }
 
             val progress = if (session.queue.isNotEmpty()) {
@@ -360,7 +384,34 @@ private fun LeitnerReviewView(
                 trackColor = BlushMist
             )
 
-            Spacer(modifier = Modifier.height(22.dp))
+            // Animated floating coin/diamond reward badge right after answering
+            androidx.compose.animation.AnimatedVisibility(
+                visible = lastRewardEvent != null,
+                enter = fadeIn(),
+                exit = fadeOut()
+            ) {
+                lastRewardEvent?.let { ev ->
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (ev.recalled) HoneyMist else BlushMist,
+                        border = BorderStroke(1.dp, if (ev.recalled) HoneyDeep.copy(alpha = 0.35f) else DustyRose.copy(alpha = 0.35f)),
+                        modifier = Modifier.padding(top = 8.dp)
+                    ) {
+                        val text = buildString {
+                            append("+${ev.coinsEarned} سکه")
+                            if (ev.diamondsEarned > 0) append("  •  +${ev.diamondsEarned} الماس روزانه!")
+                        }
+                        Text(
+                            text = text,
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = if (ev.recalled) HoneyDeep else DustyRoseDeep,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
 
             if (session.isCompleted) {
                 GlassVanillaCard(
@@ -468,7 +519,10 @@ private fun LeitnerReviewView(
                                     level = word.level,
                                     seed = word.word.hashCode(),
                                     modifier = Modifier.size(if (flipped) 86.dp else 124.dp),
-                                    showIconBadge = true
+                                    showIconBadge = true,
+                                    wordKey = word.id,
+                                    wordText = word.word,
+                                    semanticHint = (word.meanings + word.synonyms.map { it.word }).joinToString(" ")
                                 )
                             }
 
@@ -593,7 +647,7 @@ private fun LeitnerReviewView(
                     ) {
                         Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("مرور دوباره", style = MaterialTheme.typography.labelLarge)
+                        Text("مرور دوباره (+۵)", style = MaterialTheme.typography.labelLarge)
                     }
                     Button(
                         onClick = { onAnswer(true) },
@@ -609,7 +663,7 @@ private fun LeitnerReviewView(
                     ) {
                         Icon(Icons.Rounded.Check, null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("یادم آمد!", style = MaterialTheme.typography.labelLarge)
+                        Text("یادم آمد! (+۲۰)", style = MaterialTheme.typography.labelLarge)
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))

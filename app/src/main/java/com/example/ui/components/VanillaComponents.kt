@@ -251,7 +251,10 @@ fun EditorialWordCard(
                     motif = word.svgMotif,
                     level = word.level,
                     seed = index,
-                    modifier = Modifier.size(52.dp)
+                    modifier = Modifier.size(52.dp),
+                    wordKey = word.id,
+                    wordText = word.word,
+                    semanticHint = (word.meanings + word.synonyms.map { it.word }).joinToString(" ")
                 )
             }
 

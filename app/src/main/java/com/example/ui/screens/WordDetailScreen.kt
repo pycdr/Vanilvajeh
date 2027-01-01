@@ -170,7 +170,10 @@ fun WordDetailScreen(
                                     level = word.level,
                                     seed = word.word.hashCode(),
                                     modifier = Modifier.size(148.dp),
-                                    showIconBadge = true
+                                    showIconBadge = true,
+                                    wordKey = word.id,
+                                    wordText = word.word,
+                                    semanticHint = (word.meanings + word.synonyms.map { it.word }).joinToString(" ")
                                 )
                             }
 

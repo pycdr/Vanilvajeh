@@ -28,10 +28,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Pets
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material3.Button
@@ -73,6 +75,7 @@ import com.example.ui.components.VanillaBackdrop
 import com.example.ui.screens.ExportPdfScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LeitnerScreen
+import com.example.ui.screens.VanillaWorldScreen
 import com.example.ui.screens.WordDetailScreen
 import com.example.ui.screens.WordsScreen
 import com.example.ui.theme.BlushMist
@@ -107,6 +110,7 @@ private val navItems = listOf(
     NavItem(AppTab.HOME, R.string.nav_home, Icons.Rounded.Home, Icons.Outlined.Home),
     NavItem(AppTab.WORDS, R.string.nav_words, Icons.AutoMirrored.Rounded.MenuBook, Icons.AutoMirrored.Outlined.MenuBook),
     NavItem(AppTab.LEITNER, R.string.nav_leitner, Icons.Rounded.Style, Icons.Outlined.Style),
+    NavItem(AppTab.WORLD, R.string.nav_world, Icons.Rounded.Pets, Icons.Outlined.Pets),
     NavItem(AppTab.EXPORT, R.string.nav_export, Icons.Rounded.PictureAsPdf, Icons.Outlined.PictureAsPdf)
 )
 
@@ -126,6 +130,9 @@ fun VanilVazheApp(vm: VanilVazheViewModel = viewModel()) {
     val selectedIds by vm.selectedIds.collectAsStateWithLifecycle()
     val reviewSession by vm.reviewSession.collectAsStateWithLifecycle()
     val exportState by vm.exportState.collectAsStateWithLifecycle()
+    val worldState by vm.worldState.collectAsStateWithLifecycle()
+    val lastRewardEvent by vm.lastRewardEvent.collectAsStateWithLifecycle()
+    val miniGameSession by vm.miniGameSession.collectAsStateWithLifecycle()
     val snackbarMessage by vm.snackbarMessage.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -327,6 +334,8 @@ fun VanilVazheApp(vm: VanilVazheViewModel = viewModel()) {
                                             stats = stats,
                                             levelStats = levelStats,
                                             wordOfTheDay = wordOfTheDay,
+                                            worldState = worldState,
+                                            onOpenWorld = { vm.selectTab(AppTab.WORLD) },
                                             onOpenLevel = vm::openLevel,
                                             onOpenAllWords = { vm.selectTab(AppTab.WORDS) },
                                             onOpenWord = vm::openWordDetail,
@@ -357,6 +366,9 @@ fun VanilVazheApp(vm: VanilVazheViewModel = viewModel()) {
                                             stats = stats,
                                             boxStats = boxStats,
                                             reviewSession = reviewSession,
+                                            worldState = worldState,
+                                            lastRewardEvent = lastRewardEvent,
+                                            onClearRewardEvent = vm::clearRewardEvent,
                                             onStartReview = vm::startLeitnerReview,
                                             onStartNewRound = vm::startNewRoundForBox,
                                             onAddLevelToLeitner = vm::addLevelToLeitner,
@@ -365,6 +377,26 @@ fun VanilVazheApp(vm: VanilVazheViewModel = viewModel()) {
                                             onSpeakWord = vm::speakWord,
                                             onOpenWordDetail = vm::openWordDetail,
                                             onExitSession = vm::exitReviewSession
+                                        )
+                                        AppTab.WORLD -> VanillaWorldScreen(
+                                            state = worldState,
+                                            miniGameSession = miniGameSession,
+                                            onSelectCritter = vm::selectActiveCritter,
+                                            onPetCritter = vm::petActiveCritter,
+                                            onFeedSnack = vm::feedActiveCritter,
+                                            onToggleAccessory = vm::toggleEquipAccessory,
+                                            onToggleDecor = vm::toggleDecor,
+                                            onBuyShield = vm::buyStreakShield,
+                                            onBuySnack = vm::buySnack,
+                                            onBuyAccessory = vm::buyAccessory,
+                                            onBuyDecor = vm::buyDecor,
+                                            onPrepareSpin = vm::prepareLuckySpin,
+                                            onFinishSpin = vm::finishLuckySpin,
+                                            onOpenBlindBox = vm::openBlindBox,
+                                            onStartMiniGame = vm::startMiniGame,
+                                            onAnswerMiniGame = vm::answerMiniGameQuestion,
+                                            onExitMiniGame = vm::exitMiniGame,
+                                            onNotify = vm::showMessage
                                         )
                                         AppTab.EXPORT -> ExportPdfScreen(
                                             state = exportState,
@@ -391,9 +423,10 @@ fun VanilVazheApp(vm: VanilVazheViewModel = viewModel()) {
                                 }
                             }
 
-                            // Random cute chubby animals peeking playfully from corners
+                            // Random cute chubby animals peeking playfully from corners (wearing bought outfits!)
                             ChubbyCritterOverlay(
-                                avoidBottomArea = reviewSession.isActive || selectionMode || activeWord != null
+                                avoidBottomArea = reviewSession.isActive || selectionMode || activeWord != null || activeTab == AppTab.WORLD,
+                                equippedAccessories = worldState.equippedAccessoryMap
                             )
                         }
                     }

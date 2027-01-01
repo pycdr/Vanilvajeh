@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccessibilityNew
+import androidx.compose.material.icons.rounded.Accessible
 import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.AllInclusive
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -18,17 +19,34 @@ import androidx.compose.material.icons.rounded.Balance
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Biotech
+import androidx.compose.material.icons.rounded.Bloodtype
 import androidx.compose.material.icons.rounded.BubbleChart
+import androidx.compose.material.icons.rounded.CallMerge
+import androidx.compose.material.icons.rounded.CallSplit
+import androidx.compose.material.icons.rounded.Campaign
+import androidx.compose.material.icons.rounded.ChildCare
+import androidx.compose.material.icons.rounded.Construction
+import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.Coronavirus
+import androidx.compose.material.icons.rounded.Dangerous
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Eco
+import androidx.compose.material.icons.rounded.Emergency
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.GpsFixed
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Handshake
+import androidx.compose.material.icons.rounded.Healing
 import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.Hearing
+import androidx.compose.material.icons.rounded.HeartBroken
+import androidx.compose.material.icons.rounded.HelpOutline
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.material.icons.rounded.Key
@@ -36,22 +54,45 @@ import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.LocalFlorist
+import androidx.compose.material.icons.rounded.LocalHospital
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.MailOutline
 import androidx.compose.material.icons.rounded.MedicalServices
 import androidx.compose.material.icons.rounded.Medication
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.MonitorHeart
+import androidx.compose.material.icons.rounded.MoodBad
+import androidx.compose.material.icons.rounded.PanTool
 import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.PsychologyAlt
 import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Recycling
+import androidx.compose.material.icons.rounded.RocketLaunch
+import androidx.compose.material.icons.rounded.Route
+import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.ScatterPlot
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SentimentDissatisfied
+import androidx.compose.material.icons.rounded.SentimentSatisfiedAlt
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Spa
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Straighten
+import androidx.compose.material.icons.rounded.Thermostat
+import androidx.compose.material.icons.rounded.ThumbDown
+import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.material.icons.rounded.TrendingDown
 import androidx.compose.material.icons.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.Umbrella
 import androidx.compose.material.icons.rounded.Vaccines
 import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VolunteerActivism
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.Waves
@@ -71,22 +112,35 @@ import kotlin.math.abs
 
 /**
  * Unified Detailed Pastel Vector Renderer.
- * Draws 46 layered editorial vector illustrations directly onto both Jetpack Compose Canvas
+ * Draws 88 layered editorial vector illustrations directly onto both Jetpack Compose Canvas
  * and Android PdfDocument Canvas so exported PDFs remain 100% vector-sharp.
  * Optionally layers a frosted corner Material Icon badge on larger Compose cards.
  */
 object PastelSvgRenderer {
 
-    /** Generates conceptual pastel vector drawing onto any Android Canvas inside [bounds]. */
+    /** Generates a mathematically unique, meaning-aware pastel vector illustration onto any Android Canvas inside [bounds]. */
     fun drawOnAndroidCanvas(
         canvas: AndroidCanvas,
         motif: String,
         level: VocabLevel,
         bounds: RectF,
-        seed: Int = 0
+        seed: Int = 0,
+        wordKey: String = "",
+        wordText: String = "",
+        semanticHint: String = "",
+        showUniqueCharms: Boolean = true
     ) {
-        val accent = levelBadgeColors(level).hexAccent
-        val secondary = PastelPalette.secondaryFor(motif, accent)
+        val baseAccent = levelBadgeColors(level).hexAccent
+        val effectiveKey = wordKey.ifBlank {
+            if (wordText.isNotBlank()) wordText else "$motif#$seed"
+        }
+        val sig = PastelUniqueArtEngine.buildSignature(
+            wordKey = effectiveKey,
+            wordText = wordText,
+            primaryMotif = motif,
+            baseAccent = baseAccent,
+            semanticHint = semanticHint
+        )
 
         val size = minOf(bounds.width(), bounds.height())
         val scale = size / 100f
@@ -97,26 +151,36 @@ object PastelSvgRenderer {
         canvas.translate(ox, oy)
         canvas.scale(scale, scale)
 
-        // 1. Rich editorial layered pastel medallion backdrop
-        canvas.drawEditorialBackdrop(accent = accent, secondary = secondary, seed = seed)
+        // 1. Word-unique frame silhouette, bespoke pastel duotone wash, pattern & pedestal
+        PastelUniqueArtEngine.drawBackdrop(canvas, sig)
 
-        // 2. Subtle organic seed-based tilt (±3°) so repeated motifs still feel hand-crafted
-        val tilt = when (motif) {
-            "balance", "chart", "arrow_up", "arrow_down", "layers", "hourglass", "warning", "lock", "globe" -> 0f
-            else -> ((abs(seed) % 7) - 3) * 1.1f
-        }
+        // 2. Primary motif rendered cleanly with unique micro-scale & organic tilt
         canvas.save()
-        if (tilt != 0f) {
-            canvas.rotate(tilt, 50f, 50f)
+        canvas.translate(50f, 50f)
+        if (sig.rotationDeg != 0f) {
+            canvas.rotate(sig.rotationDeg)
         }
+        canvas.scale(sig.subjectScale, sig.subjectScale)
+        canvas.translate(-50f, -50f)
 
-        // 3. Dispatch across 14 medical + 32 conceptual layered vector illustrations
-        val handledByMedical = PastelMedicalMotifs.draw(canvas, motif, accent)
+        // 3. Dispatch across 14 medical + 42 concrete life/clinical + 32 conceptual vector illustrations
+        val handledByMedical = PastelMedicalMotifs.draw(canvas, motif, sig.palette.primary)
         if (!handledByMedical) {
-            PastelConceptMotifs.draw(canvas, motif, accent)
+            val handledByLife = PastelLifeMotifs.draw(canvas, motif, sig.palette.primary)
+            if (!handledByLife) {
+                PastelConceptMotifs.draw(canvas, motif, sig.palette.primary)
+            }
+        }
+        canvas.restore()
+
+        // 4. Contextual secondary companion charm (top-left) + unique word monogram seal (bottom-left)
+        if (showUniqueCharms) {
+            PastelUniqueArtEngine.drawSecondaryCharm(canvas, sig, sig.palette.secondary)
+            if (wordText.isNotBlank()) {
+                PastelUniqueArtEngine.drawMonogramSeal(canvas, sig)
+            }
         }
 
-        canvas.restore()
         canvas.restore()
     }
 
@@ -167,6 +231,48 @@ object PastelSvgRenderer {
         "hourglass" -> Icons.Rounded.HourglassTop
         "warning" -> Icons.Rounded.WarningAmber
         "lock" -> Icons.Rounded.Lock
+        "bandage" -> Icons.Rounded.Healing
+        "thermometer" -> Icons.Rounded.Thermostat
+        "wheelchair" -> Icons.Rounded.Accessible
+        "scalpel" -> Icons.Rounded.ContentCut
+        "hospital" -> Icons.Rounded.LocalHospital
+        "ambulance" -> Icons.Rounded.Emergency
+        "droplet_blood" -> Icons.Rounded.Bloodtype
+        "x_ray" -> Icons.Rounded.MonitorHeart
+        "baby" -> Icons.Rounded.ChildCare
+        "recovery" -> Icons.Rounded.VolunteerActivism
+        "smile" -> Icons.Rounded.SentimentSatisfiedAlt
+        "sad" -> Icons.Rounded.SentimentDissatisfied
+        "angry" -> Icons.Rounded.MoodBad
+        "anxious" -> Icons.Rounded.PsychologyAlt
+        "confused" -> Icons.Rounded.HelpOutline
+        "handshake" -> Icons.Rounded.Handshake
+        "thumbs_up" -> Icons.Rounded.ThumbUp
+        "thumbs_down" -> Icons.Rounded.ThumbDown
+        "broken_heart" -> Icons.Rounded.HeartBroken
+        "rocket" -> Icons.Rounded.RocketLaunch
+        "scissors" -> Icons.Rounded.ContentCut
+        "trash" -> Icons.Rounded.DeleteOutline
+        "recycle" -> Icons.Rounded.Recycling
+        "magnifier" -> Icons.Rounded.Search
+        "scale_ruler" -> Icons.Rounded.Straighten
+        "speedometer" -> Icons.Rounded.Speed
+        "construction" -> Icons.Rounded.Construction
+        "stack_coins" -> Icons.Rounded.Savings
+        "split" -> Icons.Rounded.CallSplit
+        "merge" -> Icons.Rounded.CallMerge
+        "stop_sign" -> Icons.Rounded.PanTool
+        "skull" -> Icons.Rounded.Dangerous
+        "sprout_bloom" -> Icons.Rounded.LocalFlorist
+        "school" -> Icons.Rounded.School
+        "megaphone" -> Icons.Rounded.Campaign
+        "envelope" -> Icons.Rounded.MailOutline
+        "trophy" -> Icons.Rounded.EmojiEvents
+        "umbrella" -> Icons.Rounded.Umbrella
+        "bridge" -> Icons.Rounded.Route
+        "gear" -> Icons.Rounded.Settings
+        "flag" -> Icons.Rounded.Flag
+        "home" -> Icons.Rounded.Home
         else -> Icons.Rounded.AutoAwesome
     }
 
@@ -178,14 +284,21 @@ object PastelSvgRenderer {
         return Color(deep)
     }
 
-    /** Set of all 46 supported motif keys for dataset validation. */
+    /** Set of all 88 supported motif keys for dataset validation. */
     val supportedMotifs: Set<String> = setOf(
         "heart", "brain", "lungs", "dna", "pill", "cell", "syringe", "stethoscope",
         "microscope", "eye", "ear", "bone", "tooth", "bacteria",
         "drop", "sprout", "apple", "sun", "moon", "flame", "flask", "atom", "chip",
         "chart", "magnet", "puzzle", "book", "lightbulb", "chat", "people", "globe",
         "shield", "balance", "key", "clock", "compass", "layers", "link", "wave",
-        "target", "arrow_up", "arrow_down", "hourglass", "warning", "lock", "star"
+        "target", "arrow_up", "arrow_down", "hourglass", "warning", "lock", "star",
+        "bandage", "thermometer", "wheelchair", "scalpel", "hospital", "ambulance",
+        "droplet_blood", "x_ray", "baby", "recovery", "smile", "sad", "angry", "anxious",
+        "confused", "handshake", "thumbs_up", "thumbs_down", "broken_heart", "rocket",
+        "scissors", "trash", "recycle", "magnifier", "scale_ruler", "speedometer",
+        "construction", "stack_coins", "split", "merge", "stop_sign", "skull",
+        "sprout_bloom", "school", "megaphone", "envelope", "trophy", "umbrella",
+        "bridge", "gear", "flag", "home"
     )
 }
 
@@ -195,7 +308,11 @@ fun PastelWordSvg(
     level: VocabLevel,
     seed: Int = 0,
     modifier: Modifier = Modifier,
-    showIconBadge: Boolean = false
+    showIconBadge: Boolean = false,
+    wordKey: String = "",
+    wordText: String = "",
+    semanticHint: String = "",
+    showUniqueCharms: Boolean = true
 ) {
     BoxWithConstraints(
         modifier = modifier,
@@ -208,7 +325,11 @@ fun PastelWordSvg(
                 motif = motif,
                 level = level,
                 bounds = bounds,
-                seed = seed
+                seed = seed,
+                wordKey = wordKey,
+                wordText = wordText,
+                semanticHint = semanticHint,
+                showUniqueCharms = showUniqueCharms
             )
         }
         if (showIconBadge && minOf(maxWidth, maxHeight) >= 72.dp) {

@@ -265,7 +265,16 @@ class VectorPdfEngine(private val context: Context) {
         // Vector SVG Pastel Motif on the right side
         if (options.includeSvg) {
             val svgRect = RectF(pageWidth - marginX - 78f, y, pageWidth - marginX - 12f, y + 66f)
-            PastelSvgRenderer.drawOnAndroidCanvas(canvas, word.svgMotif, word.level, svgRect, seed = index)
+            PastelSvgRenderer.drawOnAndroidCanvas(
+                canvas = canvas,
+                motif = word.svgMotif,
+                level = word.level,
+                bounds = svgRect,
+                seed = index,
+                wordKey = word.id,
+                wordText = word.word,
+                semanticHint = (word.meanings + word.synonyms.map { it.word }).joinToString(" ")
+            )
         }
 
         val headerW = if (options.includeSvg) innerW - 76f else innerW

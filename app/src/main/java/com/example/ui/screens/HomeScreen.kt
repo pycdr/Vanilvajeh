@@ -53,6 +53,7 @@ import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.model.DashboardStats
 import com.example.data.model.LevelStat
+import com.example.data.model.VanillaWorldState
 import com.example.data.model.VocabLevel
 import com.example.data.model.VocabWord
 import com.example.graphics.PastelWordSvg
@@ -60,6 +61,7 @@ import com.example.ui.components.GlassVanillaCard
 import com.example.ui.components.LevelBadge
 import com.example.ui.components.LtrBlock
 import com.example.ui.components.SectionHeader
+import com.example.ui.screens.world.WalletHudBar
 import com.example.ui.theme.BlushMist
 import com.example.ui.theme.BotanicalSage
 import com.example.ui.theme.BotanicalSageDeep
@@ -83,6 +85,8 @@ fun HomeScreen(
     stats: DashboardStats,
     levelStats: List<LevelStat>,
     wordOfTheDay: VocabWord?,
+    worldState: VanillaWorldState,
+    onOpenWorld: () -> Unit,
     onOpenLevel: (VocabLevel) -> Unit,
     onOpenAllWords: () -> Unit,
     onOpenWord: (String) -> Unit,
@@ -104,6 +108,15 @@ fun HomeScreen(
             // Sunlit Vanilla Hero Banner
             item {
                 VanillaHeroBanner(stats = stats)
+            }
+
+            // Clickable Coins / Diamonds / Streak / Shields Bar -> Vanil World
+            item {
+                WalletHudBar(
+                    state = worldState,
+                    onClick = onOpenWorld,
+                    modifier = Modifier.testTag("home_wallet_hud")
+                )
             }
 
             // Quick Stats Pill Row
@@ -241,7 +254,10 @@ fun HomeScreen(
                                     level = wordOfTheDay.level,
                                     seed = 4,
                                     modifier = Modifier.size(84.dp),
-                                    showIconBadge = true
+                                    showIconBadge = true,
+                                    wordKey = wordOfTheDay.id,
+                                    wordText = wordOfTheDay.word,
+                                    semanticHint = (wordOfTheDay.meanings + wordOfTheDay.synonyms.map { it.word }).joinToString(" ")
                                 )
                             }
                             Spacer(modifier = Modifier.width(14.dp))

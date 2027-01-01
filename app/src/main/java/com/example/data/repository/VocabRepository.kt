@@ -89,7 +89,7 @@ class VocabRepository(
     companion object {
         private const val PREFS_NAME = "vanilvazhe_dataset_prefs"
         private const val KEY_DATASET_VERSION = "dataset_version"
-        private const val CURRENT_DATASET_VERSION = 3
+        private const val CURRENT_DATASET_VERSION = 4
         private const val SQLITE_MAX_IDS_PER_QUERY = 900
     }
 

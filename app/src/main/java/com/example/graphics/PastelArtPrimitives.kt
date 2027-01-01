@@ -55,11 +55,19 @@ internal object PastelPalette {
     }
 
     fun secondaryFor(motif: String, accent: Int): Int = when (motif) {
-        "heart", "pill", "balance", "apple", "warning", "flame", "stethoscope" -> Rose
-        "sprout", "lungs", "shield", "bacteria", "arrow_up", "microscope" -> Sage
-        "brain", "dna", "link", "moon", "hourglass", "atom", "lock", "ear" -> Lavender
-        "lightbulb", "star", "clock", "sun", "key", "compass", "target", "tooth" -> Honey
-        "drop", "flask", "eye", "globe", "chip", "wave", "syringe", "arrow_down" -> Sky
+        "heart", "pill", "balance", "apple", "warning", "flame", "stethoscope",
+        "thermometer", "ambulance", "droplet_blood", "hospital", "angry",
+        "thumbs_down", "broken_heart", "stop_sign", "flag", "home" -> Rose
+        "sprout", "lungs", "shield", "bacteria", "arrow_up", "microscope",
+        "recovery", "handshake", "thumbs_up", "recycle", "sprout_bloom", "baby" -> Sage
+        "brain", "dna", "link", "moon", "hourglass", "atom", "lock", "ear",
+        "x_ray", "anxious", "confused", "skull", "merge", "umbrella", "gear" -> Lavender
+        "lightbulb", "star", "clock", "sun", "key", "compass", "target", "tooth",
+        "bandage", "smile", "scale_ruler", "construction", "stack_coins", "trophy",
+        "school", "megaphone", "envelope" -> Honey
+        "drop", "flask", "eye", "globe", "chip", "wave", "syringe", "arrow_down",
+        "wheelchair", "scalpel", "sad", "rocket", "scissors", "trash", "magnifier",
+        "speedometer", "split", "bridge" -> Sky
         "chat", "people", "puzzle", "magnet" -> Peach
         else -> accent
     }

@@ -6,16 +6,31 @@ import android.speech.tts.TextToSpeech
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.AppDatabase
+import com.example.data.model.BoxPrizeResult
+import com.example.data.model.CritterAccessory
+import com.example.data.model.CritterSnack
 import com.example.data.model.DashboardStats
 import com.example.data.model.LeitnerBoxStat
 import com.example.data.model.LevelStat
+import com.example.data.model.MiniGameMode
+import com.example.data.model.MiniGameSession
+import com.example.data.model.RewardFeedbackEvent
+import com.example.data.model.RoomDecor
+import com.example.data.model.VanillaWorldState
 import com.example.data.model.VocabCategory
 import com.example.data.model.VocabLevel
 import com.example.data.model.VocabWord
+import com.example.data.model.WheelSlice
+import com.example.data.model.WorldConstants
+import com.example.data.repository.VanillaWorldStore
 import com.example.data.repository.VocabRepository
 import com.example.domain.LeitnerScheduler
+import com.example.domain.MiniGameEngine
+import com.example.graphics.ChubbyCritter
 import com.example.graphics.PdfExportOptions
 import com.example.graphics.VectorPdfEngine
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -31,6 +46,7 @@ enum class AppTab(val route: String) {
     HOME("home"),
     WORDS("words"),
     LEITNER("leitner"),
+    WORLD("world"),
     EXPORT("export")
 }
 
@@ -81,10 +97,20 @@ class VanilVazheViewModel(application: Application) : AndroidViewModel(applicati
 
     private val database = AppDatabase.getInstance(application)
     private val repository = VocabRepository(application, database.vocabDao())
+    private val worldStore = VanillaWorldStore(application)
     private val pdfEngine = VectorPdfEngine(application)
 
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    private var miniGameTimerJob: Job? = null
+
+    val worldState: StateFlow<VanillaWorldState> = worldStore.state
+
+    private val _lastRewardEvent = MutableStateFlow<RewardFeedbackEvent?>(null)
+    val lastRewardEvent: StateFlow<RewardFeedbackEvent?> = _lastRewardEvent.asStateFlow()
+
+    private val _miniGameSession = MutableStateFlow(MiniGameSession())
+    val miniGameSession: StateFlow<MiniGameSession> = _miniGameSession.asStateFlow()
 
     private val _isSeeding = MutableStateFlow(true)
     val isSeeding: StateFlow<Boolean> = _isSeeding.asStateFlow()
@@ -342,6 +368,11 @@ class VanilVazheViewModel(application: Application) : AndroidViewModel(applicati
         val word = session.currentWord ?: return
         viewModelScope.launch {
             repository.recordReview(word.id, recalled)
+            val reward = worldStore.recordStudyReview(recalled)
+            _lastRewardEvent.value = reward
+            if (reward.diamondsEarned > 0 && !reward.message.isNullOrBlank()) {
+                showMessage(reward.message)
+            }
             val nextIndex = session.currentIndex + 1
             val done = nextIndex >= session.queue.size
             _reviewSession.update {
@@ -356,8 +387,138 @@ class VanilVazheViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    fun clearRewardEvent() {
+        _lastRewardEvent.value = null
+    }
+
     fun exitReviewSession() {
         _reviewSession.value = ReviewSessionState()
+        _lastRewardEvent.value = null
+    }
+
+    // Vanil World: Sanctuary, Shop, Lucky Wheel, Blind Box & Mini-Game
+    fun selectActiveCritter(critter: ChubbyCritter) = worldStore.selectActiveCritter(critter)
+    fun petActiveCritter(): String = worldStore.petActiveCritter()
+    fun feedActiveCritter(snack: CritterSnack): Result<String> = worldStore.feedActiveCritter(snack)
+    fun toggleEquipAccessory(critter: ChubbyCritter, accessoryId: String) =
+        worldStore.toggleEquipAccessory(critter, accessoryId)
+    fun toggleDecor(decorId: String) = worldStore.toggleDecor(decorId)
+
+    fun buyStreakShield() {
+        worldStore.buyStreakShield()
+            .onSuccess { showMessage(it) }
+            .onFailure { showMessage(it.message ?: "خرید ناموفق بود") }
+    }
+
+    fun buySnack(snack: CritterSnack) {
+        worldStore.buySnack(snack)
+            .onSuccess { showMessage(it) }
+            .onFailure { showMessage(it.message ?: "سکه کافی نیست") }
+    }
+
+    fun buyAccessory(accessory: CritterAccessory) {
+        worldStore.buyAccessory(accessory)
+            .onSuccess { showMessage(it) }
+            .onFailure { showMessage(it.message ?: "موجودی کافی نیست") }
+    }
+
+    fun buyDecor(decor: RoomDecor) {
+        worldStore.buyDecor(decor)
+            .onSuccess { showMessage(it) }
+            .onFailure { showMessage(it.message ?: "موجودی کافی نیست") }
+    }
+
+    fun prepareLuckySpin(): Result<WheelSlice> = worldStore.prepareLuckySpin()
+    fun finishLuckySpin(slice: WheelSlice): String = worldStore.grantWheelSliceReward(slice)
+    fun openBlindBox(useDiamonds: Boolean): Result<BoxPrizeResult> = worldStore.openBlindBox(useDiamonds)
+
+    fun startMiniGame(mode: MiniGameMode) {
+        val words = allWords.value
+        val questions = MiniGameEngine.buildQuestions(words, mode, count = 24)
+        if (questions.isEmpty()) {
+            showMessage("واژگان کافی برای شروع بازی هنوز بارگذاری نشده است.")
+            return
+        }
+        worldStore.tryStartMiniGame()
+            .onSuccess {
+                miniGameTimerJob?.cancel()
+                _miniGameSession.value = MiniGameSession(
+                    isActive = true,
+                    isFinished = false,
+                    mode = mode,
+                    questions = questions,
+                    currentIndex = 0,
+                    remainingSeconds = WorldConstants.MINI_GAME_DURATION_SEC
+                )
+                miniGameTimerJob = viewModelScope.launch {
+                    while (true) {
+                        delay(1_000L)
+                        val cur = _miniGameSession.value
+                        if (!cur.isActive || cur.isFinished) break
+                        val left = cur.remainingSeconds - 1
+                        if (left <= 0) {
+                            finishMiniGameNow()
+                            break
+                        } else {
+                            _miniGameSession.update { it.copy(remainingSeconds = left) }
+                        }
+                    }
+                }
+            }
+            .onFailure { showMessage(it.message ?: "سکه کافی نیست") }
+    }
+
+    fun answerMiniGameQuestion(selectedIndex: Int) {
+        val cur = _miniGameSession.value
+        if (!cur.isActive || cur.isFinished || cur.lastSelectedOption != null) return
+        val q = cur.currentQuestion ?: return
+        val isCorrect = selectedIndex == q.correctIndex
+        val newCombo = if (isCorrect) cur.streakCombo + 1 else 0
+        val points = if (isCorrect) 10 + (newCombo.coerceAtMost(5) - 1) * 3 else 0
+
+        _miniGameSession.update {
+            it.copy(
+                score = it.score + points,
+                correctCount = it.correctCount + if (isCorrect) 1 else 0,
+                wrongCount = it.wrongCount + if (isCorrect) 0 else 1,
+                streakCombo = newCombo,
+                bestCombo = maxOf(it.bestCombo, newCombo),
+                lastSelectedOption = selectedIndex
+            )
+        }
+        viewModelScope.launch {
+            delay(420L)
+            val after = _miniGameSession.value
+            if (!after.isActive || after.isFinished) return@launch
+            val nextIdx = after.currentIndex + 1
+            if (nextIdx >= after.questions.size) {
+                finishMiniGameNow()
+            } else {
+                _miniGameSession.update {
+                    it.copy(currentIndex = nextIdx, lastSelectedOption = null)
+                }
+            }
+        }
+    }
+
+    private fun finishMiniGameNow() {
+        miniGameTimerJob?.cancel()
+        val cur = _miniGameSession.value
+        if (cur.isFinished) return
+        val (coinsRewarded, isRecord) = worldStore.finishMiniGame(cur.score, cur.correctCount)
+        _miniGameSession.update {
+            it.copy(
+                isActive = false,
+                isFinished = true,
+                coinsRewarded = coinsRewarded,
+                isNewRecord = isRecord
+            )
+        }
+    }
+
+    fun exitMiniGame() {
+        miniGameTimerJob?.cancel()
+        _miniGameSession.value = MiniGameSession()
     }
 
     // Export Studio Controls
@@ -467,6 +628,7 @@ class VanilVazheViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     override fun onCleared() {
+        miniGameTimerJob?.cancel()
         tts?.stop()
         tts?.shutdown()
         super.onCleared()
